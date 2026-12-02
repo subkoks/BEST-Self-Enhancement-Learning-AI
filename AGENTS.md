@@ -1,6 +1,6 @@
 # BSELA — Project Agent Rules
 
-> Overlay on `~/AGENTS.md`. This file adds project-specific rules. Global rules still apply unless explicitly overridden here.
+> Project rules apply within the authorization and safety limits of the personal policy at `~/AGENTS.md`.
 
 ## Project Identity
 
@@ -12,7 +12,7 @@
 ## Core Invariants
 
 - **Harness + context, not weights.** Any suggestion to fine-tune or train a model is out of scope.
-- **Reuse `agents-md`, do not fork it.** Rule changes are proposals against `~/Projects/Current/Active/agents-md`. Never write rules directly into the synced artifacts (`~/.claude/CLAUDE.md`, `~/.cursor/rules/gotcha.md`, etc.) — always upstream to canonical.
+- Propose changes to artifacts owned by `agents-md` in that repository. Update personal policy in `~/AGENTS.md` and its Codex mirror together.
 - **Single-agent V1.** No LangGraph / CrewAI / autogen. Reach for sub-agents only after V1 metrics justify it. Optional **developer-session** role prompts (not an in-process framework) live under `docs/orchestrator/`; see ADR 0008 in `docs/decisions/`.
 - **Local-first.** SQLite + filesystem. No Postgres/Redis unless the data shape truly demands it.
 - **Codex primary.** GPT-6.2 Sol with medium reasoning via ChatGPT login. DeepSeek Flash is explicit and manual; no automatic fallback. Enforce the call ledger and DeepSeek budgets (ADR 0013).
@@ -37,19 +37,19 @@ Five types, one SQLite DB, typed tables:
 
 ## Safety Gates
 
-- **Auto-merge allowed only when:** scope is project-local AND distiller confidence ≥ 0.9 AND no overlap with existing high-priority rules.
+- **Auto-merge allowed only when:** scope is project-local AND distiller confidence meets `auto_merge_confidence` in `config/thresholds.toml` AND no overlap with existing high-priority rules. External PR merges require explicit task authorization.
 - **Human review required for:** any global rule, any change that modifies safety posture, any change touching crypto / wallet / trading rules.
 - **Secret scrubber** runs before any session data enters the store. Quarantine on hit, never distill.
 
 ## Auto Mode (BSELA overlay)
 
-> Global **Default Mode / Auto Mode / Hard Stop / Communication / Token / Planning / Nonstop** sections in `~/AGENTS.md` apply verbatim. The rules below are project-specific additions; they do not restate the global rules.
+> Follow **Authorization and safety** and **Execution** in `~/AGENTS.md` alongside these project rules.
 
 ### Project-specific Hard Stops
 
 Pause and surface even in Auto Mode when a change would:
 
-- Write directly to synced editor artifacts (`~/.claude/CLAUDE.md`, `~/.cursor/rules/*`, `~/.windsurf/rules/*`, `~/.codeium/...`, `~/.codex/AGENTS.md`). Always upstream to `~/Projects/Current/Active/agents-md` and let existing sync propagate.
+- Change generated artifacts outside their owning workflow or recreate retired editor targets. Follow the personal policy for changes to the Codex mirror.
 - Fine-tune, distill into, or otherwise modify foundation-model weights (violates harness+context invariant).
 - Bypass the secret scrubber, weaken its patterns, or attempt to distill a quarantined session.
 - Auto-merge a lesson scoped `global`, or touch safety / crypto / wallet / trading rules — these always require human review.
@@ -61,7 +61,7 @@ Pause and surface even in Auto Mode when a change would:
 - **Ship only on green.** Every commit must leave `ruff check`, `ruff format --check`, `mypy src tests`, and `pytest` passing. If red, fix or revert — never commit broken.
 - **One logical change per commit.** Use `type(scope):` with scopes `cli|core|memory|llm|adapters|docs|ci|config|hooks|tests`. Stage files by name; never `git add .` / `-A`.
 - **Follow `docs/roadmap.md` phase order.** Jumping a phase requires a one-line flag in the status update and an ADR if the deviation is durable.
-- **Stay on `main` for solo work** per repo convention. No force-push, no history rewrites, no branch deletion without explicit ask.
+- Follow the branch naming policy below. Force pushes, history rewrites and branch deletion require explicit approval.
 - **Batch + compact.** Parallelize independent reads/greps in one turn; avoid sleep-polling; prefer targeted diffs, short plans, terse status updates.
 - **Log autonomous decisions.** When resolving ambiguity without asking, add a one-sentence note to the end-of-turn summary and persist load-bearing ones with `bsela decision add` (same `~/.bsela/bsela.db` store).
 - **Two-failure rule.** If the same approach or identical tool call fails twice, switch strategy — do not loop retries.
@@ -84,7 +84,7 @@ Pause and surface even in Auto Mode when a change would:
 - Keep one branch per task; do not create a new branch only because the editor/agent changed.
 - Tool-prefixed branches are optional and reserved for parallel experiments: `cursor/...`, `codex/...`, `claude/...`, `windsurf/...`.
 - If already on the correct task branch, continue on it unless explicitly instructed to branch.
-- For solo work, staying on `main` is still the default unless task risk/scope justifies a feature branch.
+- Use a feature branch for changes, including solo work.
 - Use tool tags in commit/PR text only when useful (for example: `[cursor]`, `[codex]`), not as a hard requirement.
 
 ## Out of Scope
@@ -96,7 +96,7 @@ Pause and surface even in Auto Mode when a change would:
 
 ## Distilled Lessons (auto-generated by BSELA)
 
-Rules distilled from real session errors. Confidence ≥ 0.85 auto-approved; others operator-reviewed.
+Rules distilled from real session errors. Confidence scores describe lesson evidence. Apply the Safety Gates above when considering a proposal.
 
 - **CLI registration** (conf=0.90): After adding a CLI command or Typer group, run `bsela --help` and assert the command appears before committing. Add a test that captures help text if the project has a test suite.
 - **Make targets** (conf=0.90): Before invoking any `make <target>`, confirm the target is defined in the Makefile. `make: *** No rule to make target` means the target is missing, not that the code is broken.
